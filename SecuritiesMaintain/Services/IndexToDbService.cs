@@ -64,9 +64,6 @@ internal class IndexToDbService(ILogger<IndexToDbService> logger, IDbContextFact
                                                         let existingRecord = icInDb.FirstOrDefault(x => x.Ticker == component.Ticker)
                                                         select (component, existingRecord))
             {
-                Console.WriteLine(component.Ticker);
-                if (component.Ticker.Trim().Equals("VST"))
-                    Console.WriteLine("Here");
                 if (existingRecord == null)
                 {
                     icInDb.Add(component);

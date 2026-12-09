@@ -24,30 +24,20 @@ internal class FunctionHandler
             , out IBuildSnPLst? buildSnPLst
             , out IBuildNasdaqLst? buildNasdaqLst
             , out IBuildDowLst? buildDowLst);
-        //IManageIndexWeights? indexWeights = provider.GetService<IManageIndexWeights>();
         if (buildSnPLst is null || buildDowLst is null || buildNasdaqLst is null)
         {
             logger?.LogError("Could not generate object of type IBuildSnPLst or IBuildDowLst or IBuildNasdaqLst");
             return null;
         }
-        //if (indexWeights is null)
-        //{
-        //    logger?.LogError("Could not generate object of type IManageSnPWeights");
-        //    return null;
-        //}
-        ;
         List<IndexComponent>? extractResult = await buildSnPLst.GetListAsync();
         List<IndexComponent>? extractResult2 = await buildNasdaqLst.GetListAsync();
         List<IndexComponent>? extractResult3 = await buildDowLst.GetListAsync();
-        Task.WaitAll();
         if (extractResult is null || extractResult2 is null || extractResult3 is null)
         {
             logger?.LogError("Extracting data for S&P 500 or Nasdaq or Dow failed");
             return null;
         }
-
         MergeExtracts(extractResult, extractResult2, extractResult3);
-        //await indexWeights.UpdateIndexWeight(extractResult);
         IAddSpecialETFs? addSpecialETFs = provider.GetService<IAddSpecialETFs>();
         if (addSpecialETFs is not null)
         {
@@ -115,6 +105,5 @@ internal class FunctionHandler
         services.AddScoped<IBuildNasdaqLst, BuildNasdaqLst>();
         services.AddScoped<IBuildSnPLst, BuildSnPLst>();
         services.AddScoped<IIndexToDbService, IndexToDbService>();
-        //services.AddScoped<IManageIndexWeights, ManageIndexWeights>();
     }
 }
