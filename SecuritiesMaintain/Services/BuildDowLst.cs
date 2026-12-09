@@ -2,7 +2,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Models;
-using System.Text.RegularExpressions;
 
 namespace SecuritiesMaintain.Services;
 
@@ -10,7 +9,6 @@ internal class BuildDowLst(IConfiguration configuration, ILogger<BuildDowLst> lo
 : IBuildDowLst
 {
     private const string tableDataTag = ".//td";
-    private const string tableHeaderTag = ".//th";
     private const string tableRootNode = """//*[@id="constituents"]""";
     private const string tableRowTag = ".//tr";
     private readonly HttpClient client = client;
@@ -19,7 +17,7 @@ internal class BuildDowLst(IConfiguration configuration, ILogger<BuildDowLst> lo
 
     public async Task<List<IndexComponent>?> GetListAsync()
     {
-        List<IndexComponent>? extractedValues = [];
+        List<IndexComponent> extractedValues = [];
         string? url = configuration.GetValue<string>("Dow30URL");
         if (url is null)
         {
@@ -36,46 +34,47 @@ internal class BuildDowLst(IConfiguration configuration, ILogger<BuildDowLst> lo
         HtmlDocument doc = new();
         doc.LoadHtml(pageContent);
         var table = doc.DocumentNode.SelectSingleNode(tableRootNode);
-
-        if (table == null)
+        if (table is null)
         {
-            Console.WriteLine("Extraction failed");
+            logger.LogError($"Parsing error: constituents table not found; URL = {url}");
             return null;
         }
         var rows = table.SelectNodes(tableRowTag);
+        if (rows is null || rows.Count == 0)
+        {
+            logger.LogError($"Parsing error: no rows found; URL = {url}");
+            return null;
+        }
         foreach (var row in rows)
         {
-            IndexComponent? returnValue = ExtractValueFromRow(row);
-            if (returnValue != null)
+            IndexComponent? component = ExtractValueFromRow(row);
+            if (component is not null)
             {
-                extractedValues.Add(returnValue);
+                extractedValues.Add(component);
             }
         }
         return extractedValues;
     }
 
+    // Columns: Company | Exchange | Symbol | ISIN | Sector | Date added | Notes
+    // Header row uses <th> only, so it has no <td> cells and is skipped.
     private static IndexComponent? ExtractValueFromRow(HtmlNode row)
     {
         var cells = row.SelectNodes(tableDataTag);
-        if (cells is not null && cells.Count > 2)
+        if (cells is null || cells.Count < 3)
         {
-            var companyCell = row.SelectSingleNode(tableHeaderTag);
-            var companyName = companyCell?.InnerText.Trim();
-            var ticker = cells[1].InnerText.Trim();
-            //string wightStr = Regex.Replace(cells[5].InnerText.Trim(), "%", "");
-            //_ = float.TryParse(wightStr, out float weight);
-            //DOW weight has been removed from the table as per new updates.
-            IndexComponent ic = new()
-            {
-                CompanyName = companyName,
-                Ticker = ticker,
-                Sector = string.Empty,
-                SubSector = string.Empty,
-                DowWeight = 0
-            };
-            ic.ListedIndexes |= IndexNames.Dow;
-            return ic;
+            return null;
         }
-        return null;
+        IndexComponent component = new()
+        {
+            CompanyName = cells[0].InnerText.Trim(),
+            Ticker = cells[2].InnerText.Trim(),
+            Sector = string.Empty,
+            SubSector = string.Empty,
+            DowWeight = 0
+        };
+        component.ListedIndexes |= IndexNames.Dow;
+        component.CleanUpValues();
+        return component;
     }
 }

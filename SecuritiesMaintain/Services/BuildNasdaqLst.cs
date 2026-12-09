@@ -5,15 +5,16 @@ using Models;
 
 namespace SecuritiesMaintain.Services;
 
-internal class BuildNasdaqLst(IConfiguration configuration, ILogger<BuildSnPLst> logger, HttpClient client) : IBuildNasdaqLst
+internal class BuildNasdaqLst(IConfiguration configuration, ILogger<BuildNasdaqLst> logger, HttpClient client) : IBuildNasdaqLst
 {
     private const string nodeEleToProcess = """//table[@id='constituents']//tr""";
 
+    // Columns: Ticker | Company | ISIN | ICB Industry | ICB Subsector
     private const string tableDataTag = "td";
     private const string tableHeaderTag = "th";
     private readonly HttpClient client = client;
     private readonly IConfiguration configuration = configuration;
-    private readonly ILogger<BuildSnPLst> logger = logger;
+    private readonly ILogger<BuildNasdaqLst> logger = logger;
 
     public async Task<List<IndexComponent>?> GetListAsync()
     {
@@ -68,11 +69,11 @@ internal class BuildNasdaqLst(IConfiguration configuration, ILogger<BuildSnPLst>
                     component.Ticker = col.InnerText;
                     break;
 
-                case 2:
+                case 3:
                     component.Sector = col.InnerText;
                     break;
 
-                case 3:
+                case 4:
                     component.SubSector = col.InnerText;
                     break;
 
